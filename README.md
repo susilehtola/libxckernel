@@ -31,9 +31,9 @@ monomial-wise in a fast polynomial representation, and the result is
 **pattern-collapsed**: every term factorizes as (basis-pair pattern) ×
 (per-point scalar), and only a handful of patterns exist at any order, so
 even a 130,566-term kernel lowers to a few GEMMs. Three emitter families
-consume the collapsed form: ready-to-run NumPy (`einsum`), a low-level C
-library with static coefficient tables, and host-idiom plugins that write a
-program's own contraction style (demonstrated on Psi4:
+consume the collapsed form: ready-to-run NumPy (matrix products), a
+low-level C library with static coefficient tables, and host-idiom
+plugins that write a program's own contraction style (demonstrated on Psi4:
 [psi4/psi4#3458](https://github.com/psi4/psi4/pull/3458), and on GPAW:
 [gpaw!3425](https://gitlab.com/gpaw/gpaw/-/merge_requests/3425)).
 
@@ -76,12 +76,12 @@ for which linear, quadratic (E[3]) and cubic (E[4]) response are the n = 1,
 
 ## The kernel catalog
 
-`catalog.py` enumerates, generates, and manifests **407 kernels**: 169
-named `xck_<family>_<case>_o<order>[_<parities>]` and 238 Fock-diagonal,
-batched and MO-projected response, nuclear-gradient, Fock-derivative and
-nuclear-Hessian
-kernels (below), spanning seven functional
-families — `lda`, `gga`, `mgga_tau` (τ-only), `mgga_lapl` (Laplacian-only),
+`catalog.py` enumerates, generates, and manifests **411 kernels**: 154
+named `xck_<family>_<case>_o<order>[_<parities>]`, 15 London-orbital
+`xck_<family>_<case>_giao`, and 242 Fock-diagonal, batched and
+MO-projected (real and imaginary) response, nuclear-gradient,
+Fock-derivative and nuclear-Hessian kernels (below), spanning seven
+functional families — `lda`, `gga`, `mgga_tau` (τ-only), `mgga_lapl` (Laplacian-only),
 `mgga` (full), `cmgga_tau` (current-density: the Libxc τ slot is fed the
 gauge-corrected τ̃ = τ − j²ₚ/2ρ), and `hmgga` (density-Hessian η of
 local-hybrid calibration functions) — in the restricted, unrestricted, and
@@ -90,9 +90,8 @@ through fourth derivative order. The six heaviest, the order-4 open-shell
 `hmgga` kernels `xck_hmgga_{ua,ub}_o4` and `xck_hmgga_st_o4_*` (up to
 ~45 min and ~16 GB each to generate), are left out of default builds and
 generated on request (`--include-heavy`, `-DXCKERNEL_INCLUDE_HEAVY=ON`).
-Of these,
-fifteen `xck_<family>_{r,ua,ub}_giao` kernels provide the explicit magnetic-field
-derivatives of the Fock matrix with London (GIAO) orbitals, as the real
+The fifteen `xck_<family>_{r,ua,ub}_giao` kernels provide the explicit
+magnetic-field derivatives of the Fock matrix with London (GIAO) orbitals, as the real
 factor of dF/dB_s = (i/2c) K_s at a real reference (see "London orbitals"
 below for their C interface). Every kernel
 ships with a machine-readable manifest declaring its operands and shapes,
@@ -419,9 +418,10 @@ follows the selection: the kernel sources, `xckernel.h`, the index, the
 CMake and Fortran files, and `manifest.json`, whose `kinds` field records
 it. `evaluator.hpp` carries only the helpers the selected kernels call,
 and `xckernel.h` records the selection as `XCKERNEL_KINDS`. For the
-selection above, generation drops from about 7 min to 9 s and the package
-from 19 MB to 4 MB. `catalog_c_validate --kinds …` validates the same
-selection, skipping the check groups that need an absent kind.
+selection above (156 of 277 kernels), generation drops from about
+2.5 min to 3 s and the package from 17 MB to 4 MB.
+`catalog_c_validate --kinds …` validates the same selection, skipping
+the check groups that need an absent kind.
 
 ## What is validated
 
@@ -466,9 +466,7 @@ precision, `~1e-13`–`1e-17`) where PySCF implements the quantity, and against
 | density-Hessian (η) | hmgga | R + U + s/t | FD in general M | ~1e-11 |
 | curvilinear metric (spherical/prolate, l/m reductions) | all | n/a | Cartesian gradient norm | ~1e-6 |
 | curvilinear vxc + fxc (blocked DM) | LDA/GGA/mGGA(τ) | R + U | FD of Exc; FD of vxc | ~1e-8 |
-| kxc energy trilinear (grid form) | LDA/GGA | R + U | Richardson triple-cross FD of Exc | ~1e-8 |
 | C backend | all | R | NumPy backend | ~1e-16 |
-| Fortran backend | LDA/GGA | R + U, real + complex | SymPy reference, through gfortran | ~1e-16 |
 
 Conventions (the κ exponential sign, occupation/factor placement,
 singlet/triplet parities, Libxc component packing) are explicit parameters or
@@ -522,12 +520,15 @@ xckernel/
     london.py        explicit magnetic-field derivatives (London orbitals)
     noncollinear.py  locally collinear map: noncollinear/relativistic
                      potential and fxc (4C/2C response kernels)
+    current_channels.py  cmgga_tau channels in HelFEM's convention
+                     (complex basis, real P)
     mo.py            AO->MO helpers: orbital gradient (kappa sign!) and Hessian
     algebra.py       response algebra: DM builders, projections, sigma templates
   emitters/        what comes out: shared IR + code generators
     codegen.py       pattern collapse + NumPy emission (batched; spin;
                      sesquilinear; two-sided)
     compact.py       IR compaction to the minimal contraction form
+    fieldkernel.py   shared emission of per-grid-point field kernels
     cbackend.py      C library emitter (static tables + fixed evaluator)
     psi4backend.py   Psi4 host-idiom emitter (xcgen include files)
     vlxwriter.py     VeloxChem writer plugin
@@ -539,14 +540,15 @@ xckernel/
                      real P: engine/current_channels.py)
     ncwriter.py      noncollinear (relativistic) kernel emitter
     gauxcwriter.py   GauXC emitter: fixed-grid nuclear-Hessian kernels
-    octopuswriter.py Octopus Fortran emitter: third-derivative trilinears
     release.py       self-contained C source package assembly
     tower.py         the derivative-tower interface of the C kernels
-  catalog.py       the 407-kernel catalog + machine-readable manifests
+  catalog.py       the 411-kernel catalog + machine-readable manifests
   runtime.py       compiled-library loader
   tests/           validation suites (see table above)
 docs/
   dedup-analysis.md  six-code survey of DFT response stacks and the design
+  gpaw-survey.md     survey of GPAW (plane waves) as a host
+  interfacing-plan.md  the plan for emitting the catalog into host codes
 ```
 
 ## Requirements
@@ -556,6 +558,11 @@ suites additionally use `pyscf` (reference values) and `scipy` (`expm`).
 Note that `pylibxc` is not installable from PyPI (the `pylibxc2` name
 there is an unrelated empty stub); it ships with Libxc itself, e.g. as
 the conda-forge `libxc` package or the Fedora `python3-libxc` RPM.
+
+Building the generated C library needs CMake ≥ 3.16, a C++17 compiler
+and a BLAS library (`-DXCKERNEL_BLAS=OFF` builds portable loops
+instead), plus a Fortran compiler for the optional `xckernel_f03`
+module; `libxckernel_validate` builds the package this way.
 
 ## License
 
@@ -576,7 +583,10 @@ gradient-corrected kernels for the periodic dielectric function, and the XC
 stress) is available as
 [gpaw!3425](https://gitlab.com/gpaw/gpaw/-/merge_requests/3425), regenerated
 with `python -m xckernel.emitters.gpawwriter --emit <gpaw>/gpaw/xckernel_fxc.py`.
-A manuscript describing the library is in preparation.
+The library is described in S. Lehtola, *Automatic generation of
+exchange–correlation response kernels*, J. Chem. Phys. **165**, 174122
+(2026), [doi:10.1063/5.0358101](https://doi.org/10.1063/5.0358101);
+please cite it if you use libxckernel.
 
 Not yet done: the exact-exchange energy density e_x(r) as a primitive
 ingredient (local hybrids; the density-Hessian calibration variable η is
