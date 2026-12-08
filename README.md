@@ -586,7 +586,7 @@ with `python -m xckernel.emitters.gpawwriter --emit <gpaw>/gpaw/xckernel_fxc.py`
 The library is described in S. Lehtola, *Automatic generation of
 exchange–correlation response kernels*, J. Chem. Phys. **165**, 174122
 (2026), [doi:10.1063/5.0358101](https://doi.org/10.1063/5.0358101);
-please cite it if you use libxckernel.
+please cite it if you use libxckernel (`CITATION.cff` has the metadata).
 
 Not yet done: the exact-exchange energy density e_x(r) as a primitive
 ingredient (local hybrids; the density-Hessian calibration variable η is

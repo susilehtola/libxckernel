@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use libxckernel, please cite the article below."
+title: "libxckernel"
+abstract: >-
+  An automatic-differentiation backend for Libxc: generate arbitrary
+  exchange-correlation kernel elements for any discretization.
+type: software
+authors:
+  - family-names: Lehtola
+    given-names: Susi
+    orcid: "https://orcid.org/0000-0001-6296-8103"
+    affiliation: "University of Helsinki"
+version: 0.7.0
+date-released: 2026-11-09
+license: BSD-3-Clause
+repository-code: "https://github.com/susilehtola/libxckernel"
+keywords:
+  - density functional theory
+  - exchange-correlation kernels
+  - response properties
+  - code generation
+  - Libxc
+preferred-citation:
+  type: article
+  title: "Automatic generation of exchange-correlation response kernels"
+  authors:
+    - family-names: Lehtola
+      given-names: Susi
+      orcid: "https://orcid.org/0000-0001-6296-8103"
+  journal: "The Journal of Chemical Physics"
+  volume: 165
+  start: 174122
+  year: 2026
+  month: 11
+  doi: "10.1063/5.0358101"
