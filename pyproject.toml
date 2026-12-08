@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "libxckernel"
 # the version is catalog.VERSION, the release the generated C library reports
 dynamic = ["version"]
-description = "An automatic-differentiation backend for Libxc: generate arbitrary exchange-correlation kernel elements in LCAO basis sets"
+description = "An automatic-differentiation backend for Libxc: generate arbitrary exchange-correlation kernel elements for any discretization"
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
