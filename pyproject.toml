@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "libxckernel"
-version = "0.1.0"
+# the version is catalog.VERSION, the release the generated C library reports
+dynamic = ["version"]
 description = "An automatic-differentiation backend for Libxc: generate arbitrary exchange-correlation kernel elements in LCAO basis sets"
 readme = "README.md"
 license = "BSD-3-Clause"
@@ -25,6 +26,9 @@ dependencies = [
 # package or the Fedora "python3-libxc" RPM.
 # validation suites
 test = ["pyscf>=2.10", "scipy"]
+
+[tool.setuptools.dynamic]
+version = {attr = "xckernel.catalog.VERSION"}
 
 [tool.setuptools.packages.find]
 include = ["xckernel*"]
